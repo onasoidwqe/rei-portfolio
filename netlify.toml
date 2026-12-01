@@ -1,0 +1,4 @@
+# Publish the static portfolio from the repository root.
+[build]
+  base = "."
+  publish = "."
