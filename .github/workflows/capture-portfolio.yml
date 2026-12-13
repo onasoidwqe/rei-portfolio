@@ -1,0 +1,80 @@
+name: Capture portfolio website screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/capture-portfolio.yml']
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix /tmp/rei-capture --no-audit --no-fund playwright@1.58.2
+      - run: /tmp/rei-capture/node_modules/.bin/playwright install --with-deps chromium
+      - name: Capture actual public pages
+        run: |
+          cat > /tmp/rei-capture/capture.cjs <<'EOF'
+          const { chromium } = require('playwright');
+          const fs = require('node:fs');
+          const projects = [
+            ['mihao', 'https://mihaopfps.com/', /mihao|咪好/i],
+            ['clicker', 'https://mihaopfps.com/socialcredit', /social credit|leaderboard/i],
+            ['liquidity', 'https://rei-liquidity-production.up.railway.app/', /liquidity|elysium/i],
+            ['swap', 'https://zeroswap.fun/', /swap|solana/i],
+            ['neet', 'https://neetfreedom.fun/', /neet|freedom/i],
+          ];
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            const dir = process.cwd()+'/assets/previews';
+            fs.mkdirSync(dir,{recursive:true});
+            const ok = [];
+            for (const [id,url,expected] of projects) {
+              const page = await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1,reducedMotion:'reduce'});
+              try {
+                const resp = await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
+                if (!resp || !resp.ok()) throw Error('HTTP '+resp?.status());
+                await page.waitForFunction(re => new RegExp(re,'i').test(document.body.innerText),expected.source,{timeout:25000});
+                await page.evaluate(() => document.fonts.ready);
+                await page.waitForTimeout(3500);
+                if (/application failed to respond|site not found|access denied/i.test(await page.locator('body').innerText())) throw Error('error page');
+                await page.screenshot({path:dir+'/'+id+'.jpg',type:'jpeg',quality:82,animations:'disabled'});
+                ok.push(id);
+              } catch(e) { console.error(id+': '+e.message); } finally { await page.close(); }
+            }
+            await browser.close();
+            fs.writeFileSync('/tmp/rei-capture/captured.json',JSON.stringify(ok));
+            if (!ok.length) process.exitCode=1;
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          EOF
+          node /tmp/rei-capture/capture.cjs
+      - name: Insert only successfully captured screenshots
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const ids = JSON.parse(fs.readFileSync('/tmp/rei-capture/captured.json','utf8'));
+          let s=fs.readFileSync('index.html','utf8');
+          const urls={mihao:'https://mihaopfps.com/',clicker:'https://mihaopfps.com/socialcredit',liquidity:'https://rei-liquidity-production.up.railway.app',swap:'https://zeroswap.fun',neet:'https://neetfreedom.fun'};
+          const names={mihao:'Mihao PFP Channel',clicker:'Mihao Clicker',liquidity:'Rei Liquidity',swap:'Rei Swap',neet:'NEET Freedom'};
+          for(const id of ids){
+            const start=s.indexOf('<section class="frame narrow work"');
+            const anchor='<a href="'+urls[id]+'"';
+            const a=s.indexOf(anchor,start);
+            if(a<0) throw Error('Missing project '+id);
+            const end=s.indexOf('</h3>',a)+5;
+            if(s.includes('src="assets/previews/'+id+'.jpg"'))continue;
+            s=s.slice(0,end)+'<a class="work-preview" href="'+urls[id]+'" target="_blank" rel="noopener noreferrer"><img src="assets/previews/'+id+'.jpg" alt="'+names[id]+' website screenshot" width="1440" height="900" loading="lazy" decoding="async"></a>'+s.slice(end);
+          }
+          if(!s.includes('.work-preview{')) s=s.replace('</style>','.work-preview{display:block;margin:7px 0 10px;border:1px solid var(--line);line-height:0}.work-preview img{display:block;width:100%;height:auto}.work-preview:hover{background:none;outline:1px solid var(--ink)}\n</style>');
+          fs.writeFileSync('index.html',s);
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html assets/previews
+          git diff --cached --quiet || git commit -m "Add captured website previews to selected work"
+          git push
