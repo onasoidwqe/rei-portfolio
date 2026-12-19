@@ -13,6 +13,13 @@
 .frame h2::after,.stack dl>div:not(:last-child)::after,.bottom::before,.rule::after{content:'';position:absolute;left:0;right:0;height:6px;background:url('assets/ink-horizontal.png') repeat-x center / 128px 6px;bottom:-3px;pointer-events:none}
 .bottom::before{top:-3px;bottom:auto}.rule::after{top:-3px;bottom:auto}.strip strong::after{content:'';position:absolute;top:0;bottom:0;right:-3px;width:6px;background:url('assets/ink-vertical.png') repeat-y center / 6px 128px;pointer-events:none}
 .label{position:relative}
+/* Animate pre-rendered ink only while its element is in view. */
+@keyframes ink-redraw{0.0000%{border-image-source:url('assets/ink-border.png')}16.6667%{border-image-source:url('assets/ink-border-1.png')}33.3333%{border-image-source:url('assets/ink-border-2.png')}50.0000%{border-image-source:url('assets/ink-border-3.png')}66.6667%{border-image-source:url('assets/ink-border-4.png')}83.3333%{border-image-source:url('assets/ink-border-5.png')}100%{border-image-source:url('assets/ink-border.png')}}
+@keyframes ink-rule-redraw{0.0000%{background-image:url('assets/ink-horizontal.png')}16.6667%{background-image:url('assets/ink-horizontal-1.png')}33.3333%{background-image:url('assets/ink-horizontal-2.png')}50.0000%{background-image:url('assets/ink-horizontal-3.png')}66.6667%{background-image:url('assets/ink-horizontal-4.png')}83.3333%{background-image:url('assets/ink-horizontal-5.png')}100%{background-image:url('assets/ink-horizontal.png')}}
+@keyframes ink-divider-redraw{0.0000%{background-image:url('assets/ink-vertical.png')}16.6667%{background-image:url('assets/ink-vertical-1.png')}33.3333%{background-image:url('assets/ink-vertical-2.png')}50.0000%{background-image:url('assets/ink-vertical-3.png')}66.6667%{background-image:url('assets/ink-vertical-4.png')}83.3333%{background-image:url('assets/ink-vertical-5.png')}100%{background-image:url('assets/ink-vertical.png')}}
+.frame.ink-visible,.strip.ink-visible,.label.ink-visible{animation:ink-redraw 1.14s steps(1,end) infinite}
+.frame h2.ink-visible::after,.stack dl>div.ink-visible:not(:last-child)::after,.bottom.ink-visible::before,.rule.ink-visible::after{animation:ink-rule-redraw 1.14s steps(1,end) infinite}
+.strip strong.ink-visible::after{animation:ink-divider-redraw 1.14s steps(1,end) infinite}
 .angel{width:126px;animation:angel-float 5.2s ease-in-out infinite;transform-origin:center 85%}
 @keyframes angel-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .identity{padding-top:5px;margin-bottom:25px}.identity .sub{margin-top:3px}
