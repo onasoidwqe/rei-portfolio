@@ -1,4 +1,17 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 # Publish the static portfolio from the repository root.
 [build]
   base = "."
   publish = "."
+
+# Snowroll is hosted independently on Cloudflare Workers.
+[[redirects]]
+  from = "/snowroll"
+  to = "https://snowroll-preview-49653.reithedev.workers.dev/"
+  status = 302
+
+[[redirects]]
+  from = "/snowroll/*"
+  to = "https://snowroll-preview-49653.reithedev.workers.dev/:splat"
+  status = 302
